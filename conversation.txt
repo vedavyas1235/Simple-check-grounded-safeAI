@@ -1,0 +1,442 @@
+GROUNDED OR NOT — CONVERSATION LOG
+===================================
+
+Purpose
+-------
+This file records the conversation and project decisions made while building the
+take-home assignment.
+
+
+1. Initial assignment provided by the user
+-------------------------------------------
+
+The user provided the take-home brief titled “Grounded or not.” The assignment
+asks for a small checker for a support team's AI assistant. The assistant answers
+customers using a policy/reference document, but it may sometimes add facts that
+the policy does not contain.
+
+The required core functionality is:
+
+- Provide a reference document and an AI answer.
+- Return a verdict for each claim in the answer.
+- Identify which claims are supported by the reference and which are not.
+- Write three examples: one supported case, one unsupported case, and one case
+  in between.
+- Add one or two tests that run the examples.
+
+The brief says that a simple deterministic checker is acceptable and that no paid
+API is required. Any programming language may be used.
+
+Optional stretches listed in the brief include:
+
+- Flagging required facts that the answer omitted.
+- Adding contradiction and off-topic cases.
+- Writing a short note about where the checker can make mistakes.
+
+The submission should ideally run with one command, include tests, be easy to
+follow, and explain what was built, how the coding agent was used, and what would
+be changed with more time.
+
+
+2. Implementation work
+----------------------
+
+The workspace was inspected and found to be empty, so a new dependency-free
+Python implementation was created.
+
+Files added:
+
+- grounded.py
+  The main checker and command-line interface.
+
+- test_grounded.py
+  Automated tests for supported, unsupported, and uncertain claims.
+
+- reference.txt
+  A sample policy document covering cancellation, refunds, and support hours.
+
+- answer.txt
+  A sample AI answer containing one supported claim, one claim with a wrong
+  number, and one claim not present in the reference.
+
+- README.md
+  Usage instructions, design notes, limitations, and suggested future work.
+
+- .gitignore
+  Ignores Python cache files and virtual environments.
+
+
+3. Checker design
+-----------------
+
+The checker is intentionally deterministic and does not call an external AI or
+paid API.
+
+It works as follows:
+
+1. The reference is split into sentences.
+2. The answer is split into sentence or bullet-like claims.
+3. Common stop words are removed from each claim and reference sentence.
+4. Each claim is compared with the closest reference sentence using meaningful
+   word overlap.
+5. Numbers and simple negation words are checked separately.
+6. A verdict and explanation are returned as JSON.
+
+The possible verdicts are:
+
+- supported: enough meaningful words overlap and the important details match.
+- unsupported: no sufficiently close statement was found.
+- uncertain: there is partial evidence, but the overlap is weak or a number or
+  negation differs.
+
+The implementation is deliberately easy to inspect rather than pretending to be
+a complete semantic entailment system.
+
+
+4. Demonstration case
+---------------------
+
+The reference document contains:
+
+“Customers may cancel within 30 days for a full refund.”
+
+“Refunds are issued to the original payment method within 5 business days.”
+
+“Support is available by email Monday through Friday.”
+
+The sample answer contains:
+
+“Customers may cancel within 30 days for a full refund.”
+
+“Refunds arrive within 7 business days.”
+
+“Customers can also exchange items for store credit after 90 days.”
+
+Expected behavior:
+
+- The cancellation/refund claim is marked supported.
+- The refund timing claim is marked uncertain because the answer says 7 days,
+  while the reference says 5 business days.
+- The store-credit exchange claim is marked unsupported because the reference
+  does not contain that policy.
+
+
+5. Verification performed
+-------------------------
+
+The test command was run:
+
+    python -m unittest -v
+
+Result:
+
+- 3 tests ran.
+- All 3 tests passed.
+
+The demonstration command was also run:
+
+    python grounded.py reference.txt answer.txt
+
+It returned JSON with the three expected verdicts:
+
+- supported
+- uncertain
+- unsupported
+
+
+6. User asked what the project is about
+----------------------------------------
+
+The user asked what the project is about, what was added, how to run it on any
+folder, and what the demonstration means. The response explained that this is a
+small “grounded answer” checker: it compares an AI answer against a policy or
+reference document and reports claim-level support.
+
+The response explained the added files, the three verdict types, and the sample
+demonstration. It also explained that the checker can be run against files in
+any folder by passing their paths:
+
+    python D:\Sonu\WORKSHOPS\Job automation\grounded.py ^
+      C:\MyFolder\policy.txt ^
+      C:\MyFolder\ai-answer.txt
+
+The checker requires Python 3.10 or newer and has no external dependencies.
+
+The response also explained that the checker is intentionally limited. It may
+miss genuine paraphrases or misunderstand claims that reuse words while changing
+their meaning. These limitations are documented in README.md.
+
+
+7. Current submission status
+----------------------------
+
+The implementation and tests are complete. The workspace is not currently a Git
+repository, so the remaining submission step is to initialize or place the
+project in a public GitHub, GitLab, or Bitbucket repository and push the files.
+
+Suggested final submission description:
+
+“I built a dependency-free Python checker that compares each claim in an AI
+answer with a reference policy and labels it supported, unsupported, or
+uncertain. It includes a CLI, sample inputs, automated tests, and documentation
+of its limitations.”
+
+Suggested response about agent usage:
+
+“I used Codex to turn the brief into a focused Python implementation, then
+reviewed the design, added examples and tests, and documented limitations. I
+kept the checker local and deterministic so it requires no API key.”
+
+Suggested future improvement:
+
+“With more time, I would add better semantic/paraphrase matching, contradiction
+detection, and required-fact omission checks, backed by a larger reviewed test
+set.”
+
+
+8. Insurance-policy example requested by the user
+---------------------------------------------------
+
+The user proposed replacing or supplementing the generic refund example with an
+insurance-policy example involving dental surgery. The intended examples were:
+
+1. The AI answer says that a dental surgery insurance claim should be submitted
+   within 60 days.
+2. The trusted policy also says that the claim should be submitted within 60
+   days, so the answer is supported.
+3. If the trusted policy says 30 days but the AI answer says 60 days, the answer
+   is uncertain because the wording is similar but the important number differs.
+
+The user also mentioned an additional claim that submitting the claim within the
+allowed period would result in a discount on the next insurance payment. That
+claim is uncertain or unsupported unless the policy explicitly mentions such a
+discount.
+
+
+9. Corrected version of the user's request
+-------------------------------------------
+
+The original speech-to-text wording was corrected for clarity as follows:
+
+“Since the assignment asks for three examples and the project uses a policy
+document, let’s use an insurance-policy example. For a dental surgery, the AI
+answer could say that the insurance claim must be submitted within 60 days. If
+the trusted policy also says 60 days, the claim is supported. If the policy says
+30 days but the AI answer says 60 days, the claim is uncertain because the number
+does not match. If the AI also claims that the customer will receive a discount
+on the next insurance payment, that claim is uncertain or unsupported unless the
+policy says so.”
+
+The phrases “trusted documents” and “get a dis. Count on the next e insurance
+payment” were interpreted as “the trusted policy” and “receive a discount on the
+next insurance payment.”
+
+
+10. Insurance reference and answer added
+-----------------------------------------
+
+The following reference policy was added to `insurance_reference.txt`:
+
+“Dental surgery insurance claims must be submitted within 60 days after the
+surgery. Approved claims are paid according to the policy coverage. The policy
+does not mention any discount on the next insurance payment.”
+
+The following answer was added to `insurance_answer.txt`:
+
+“A dental surgery insurance claim should be submitted within 60 days after the
+surgery. Dental surgery insurance claims can be submitted within 90 days after
+the surgery. Customers receive a discount on their next insurance payment after
+making a claim.”
+
+The resulting demonstration contains:
+
+- A matching 60-day claim: supported.
+- A 90-day claim where the policy says 60 days: uncertain because the number
+  differs.
+- A discount claim not supported by the policy: flagged as uncertain because
+  the policy explicitly says it does not mention a discount.
+
+A separate clean uncertain example is:
+
+Reference:
+
+“Dental surgery insurance claims must be submitted within 60 days after the
+surgery.”
+
+Answer:
+
+“A dental surgery insurance claim should be submitted within 30 days after the
+surgery.”
+
+This is uncertain because the wording is similar, but the number differs.
+
+
+11. Files and verification updated
+-----------------------------------
+
+The project was updated with:
+
+- `insurance_reference.txt` — the dental-surgery insurance policy.
+- `insurance_answer.txt` — the answer containing supported and questionable
+  claims.
+- Additional insurance tests in `test_grounded.py`.
+- An insurance demonstration section in `README.md`.
+
+The expanded test suite was run successfully:
+
+- 6 tests ran.
+- All 6 tests passed.
+
+The insurance CLI demonstration was also run successfully with:
+
+    python grounded.py insurance_reference.txt insurance_answer.txt
+
+It returned the expected claim-level results: supported, uncertain, and
+uncertain.
+
+
+12. NLP techniques clarification
+---------------------------------
+
+The user asked why the project calls claim splitting and word overlap NLP
+techniques, and whether these are related to syntax and semantics.
+
+The question was clarified as:
+
+“Why do we call claim splitting and word overlap NLP techniques? Are they basic
+natural-language-processing techniques, like syntax and semantics?”
+
+The explanation was:
+
+- Claim splitting is sentence segmentation. It breaks an answer into separate
+  sentences or claims. It is a basic NLP preprocessing step, but it does not
+  understand the meaning of the sentences.
+
+- Word overlap is lexical similarity. It compares the meaningful words in the
+  answer with the meaningful words in the reference. It can show that two
+  sentences are related, but it does not prove that they have the same meaning.
+
+- Syntax is the grammatical structure of a sentence, including the relationship
+  between the subject, action, and object. The current checker does not perform
+  deep syntactic analysis.
+
+- Semantics is the meaning of a sentence. For example, “one month” and “30
+  days” may have a similar meaning even though they use different words. The
+  current checker may not recognize this because it mainly compares words.
+
+- Number comparison and negation comparison are simple language-based checks.
+  They catch visible differences such as “within 30 days” versus “within 60
+  days,” or “does not cover” versus “covers.” They are useful heuristics but do
+  not represent complete language understanding.
+
+The most accurate description of the project is therefore:
+
+“The checker uses basic NLP preprocessing and lexical-matching techniques, with
+simple number and negation checks. It does not perform deep syntactic or
+semantic understanding.”
+
+This level of NLP is appropriate for the assignment because the brief allows a
+simple deterministic checker without an external AI model or paid API.
+
+
+13. Handling large insurance-policy documents
+-----------------------------------------------
+
+The user asked how this idea would work when an insurance policy contains
+hundreds or thousands of pages, especially when different services have
+different claim periods. For example, dental surgery might have a 60-day claim
+period, while a regular checkup might have a 30-day period.
+
+The explanation was that the current small checker compares text directly and
+is suitable for a demonstration, but it is not enough for a large real-world
+policy. A larger system should first find the correct rule for the correct
+service, then check the answer against that rule.
+
+A stronger flow is:
+
+    Large policy document
+            ↓
+    Split into sections and keep page references
+            ↓
+    Identify the service or procedure
+            ↓
+    Retrieve the relevant policy section
+            ↓
+    Extract the deadline and conditions
+            ↓
+    Compare the AI answer with that specific rule
+            ↓
+    Return supported / unsupported / uncertain with a source
+
+Example structured rule:
+
+    Service: dental surgery
+    Rule: claim submission deadline
+    Period: 60 days
+    Starts from: date of surgery
+    Source: page 42
+
+Another rule might be:
+
+    Service: regular checkup
+    Rule: claim submission deadline
+    Period: 30 days
+    Starts from: date of appointment
+    Source: page 58
+
+This prevents the checker from applying the dental-surgery deadline to a regular
+checkup. A RAG system can retrieve the relevant passages from the large policy,
+and the grounding checker can then verify whether the generated answer agrees
+with those passages.
+
+The key principle is:
+
+“For a large policy, first find the correct rule for the correct service. Then
+check whether the AI answer agrees with that rule.”
+
+
+14. Submission information requested by the user
+-------------------------------------------------
+
+The user asked what to write for the submission fields:
+
+- What did you build?
+- How did you use the coding agent?
+- What would you change with more time?
+
+The unfinished speech-to-text phrase “give me the so” was interpreted as a
+request for a polished suggested answer for the final “what would you change
+with more time?” field.
+
+Suggested answer for “What did you build?”
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+“I built a dependency-free Python checker that compares individual claims in an
+AI-generated answer with a trusted policy document. It labels each claim as
+supported, unsupported, or uncertain, and includes a command-line interface,
+insurance-policy examples, automated tests, and documentation of its
+limitations.”
+
+Suggested answer for “How did you use the coding agent?”
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+“I used Codex to turn the assignment brief into a focused Python implementation.
+I reviewed the approach, added supported, unsupported, and uncertain examples,
+added insurance-policy examples, ran the tests, and documented the limitations.
+I kept the solution deterministic and local, so it does not require a paid API
+or secret key.”
+
+Suggested answer for “What would you change with more time?”
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+“With more time, I would make the checker work better with large insurance
+policies. I would split documents into sections while preserving page numbers,
+retrieve the section relevant to the procedure or claim type, and extract
+structured rules such as the deadline, starting date, coverage conditions, and
+exclusions. I would also add contradiction detection, missing-required-fact
+checks, better paraphrase and date handling, and a small web interface that
+shows each verdict together with its source passage.”
+
+This future-work answer connects directly to the main limitation of the current
+project: it demonstrates claim checking on small text files, but it does not yet
+search thousands of pages or understand every insurance-specific rule.
